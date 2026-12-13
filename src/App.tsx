@@ -563,9 +563,26 @@ export function App() {
           setCartOpen(true);
         }}
         onOpenGiftJourney={(patch) => {
-          setGiftDraft((prev) => ({ ...prev, ...patch }));
+          const nextEmotion = patch.emotion || giftDraft.emotion;
+          const nextDraft: GiftDraft = {
+            ...giftDraft,
+            ...patch,
+            emotion: nextEmotion,
+            intention:
+              patch.intention ||
+              giftDraft.intention ||
+              INTENTIONS.find((i) => i.emotion === nextEmotion)?.id ||
+              'peace',
+          };
+          const targetHash = journeyHash(nextDraft.emotion, 4);
+          setGiftDraft(nextDraft);
           setJourneyStep(4);
-          handleNavigate('gift-journey');
+          setCartOpen(false);
+          setSearchOpen(false);
+          rememberNavigation(targetHash);
+          setCurrentPage('gift-journey');
+          window.location.hash = targetHash;
+          window.scrollTo({ top: 0, behavior: scrollBehavior() });
         }}
         cartSummary={{ totalQuantity: totalCartCount, subtotal: cartSubtotal }}
       />

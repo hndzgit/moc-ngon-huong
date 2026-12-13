@@ -8,12 +8,184 @@ import {
   CardSuggestionItem,
 } from './types';
 import { CATALOG_FACTS, STORE_POLICIES } from './catalogKnowledge';
-import { CATALOG_FACTS_EN, STORE_POLICIES_EN, EN_RECIPIENT_DISPLAY_NAMES } from './englishNlp';
+import { CATALOG_FACTS_EN, STORE_POLICIES_EN } from './englishNlp';
 import { PRODUCTS } from '../data/products';
 import { formatVnd, type SupportedLocale } from '../lib/locale';
 import { BUSINESS_CONTACT } from '../lib/contact';
 import { recommendProducts } from './recommendationEngine';
-import { generateCardSuggestions } from './greetingCardEngine';
+import {
+  generateCardSuggestions,
+  getRecipientDisplayName,
+  getOccasionDisplayName,
+} from './greetingCardEngine';
+
+export interface QuickReplyContextOptions {
+  hasCardTarget?: boolean;
+}
+
+/**
+ * Canonical quick-reply chips per intent and active UI locale.
+ * Shared by composeResponse and ChatBox (for mid-conversation language switches).
+ */
+export function getQuickRepliesForIntent(
+  intent: AssistantIntent,
+  locale: SupportedLocale = 'vi',
+  options?: QuickReplyContextOptions
+): string[] {
+  const isEn = locale === 'en';
+  switch (intent) {
+    case 'GREETING':
+      return isEn
+        ? [
+            'Tea gift for Mom',
+            'Help me write a gift card message',
+            'Light gentle floral tea',
+            'Tam Y 4-flavor gift box',
+            'Shipping policy',
+          ]
+        : [
+            'Tư vấn quà tặng mẹ',
+            'Hỗ trợ viết lời chúc',
+            'Trà hương nhẹ nhàng',
+            'Combo Tâm Ý 4 vị',
+            'Chính sách giao hàng',
+          ];
+
+    case 'RECOMMEND_PRODUCT':
+    case 'BUDGET_FILTER':
+      return isEn
+        ? [
+            'Write a gift card note',
+            'More affordable option?',
+            'How to brew this tea',
+            'Shipping & payment',
+          ]
+        : [
+            'Viết thiệp giúp tôi',
+            'Có loại rẻ hơn không?',
+            'Cách pha trà ngon',
+            'Chính sách giao hàng',
+          ];
+
+    case 'CHEAPER_ALTERNATIVE':
+      return isEn
+        ? ['Write a gift card note', 'How to brew this tea', 'Shipping policy']
+        : ['Viết thiệp giúp tôi', 'Cách pha trà này', 'Chính sách giao hàng'];
+
+    case 'PRICE_INQUIRY':
+      return isEn
+        ? ['More affordable option?', 'Write a gift card note', 'Shipping policy']
+        : ['Có loại rẻ hơn không?', 'Viết thiệp tặng kèm', 'Chính sách giao hàng'];
+
+    case 'PRODUCT_INQUIRY':
+      return isEn
+        ? ['How to brew this tea', 'Write a gift card note', 'More affordable option?']
+        : ['Cách pha trà này', 'Viết thiệp giúp tôi', 'Có loại rẻ hơn không?'];
+
+    case 'GIFT_CARD_WRITING':
+      if (options?.hasCardTarget) {
+        return isEn
+          ? [
+              'Try another style',
+              'Suggest a tea to pair',
+              'Shipping policy',
+              'Price of Tam Y Gift Box',
+            ]
+          : [
+              'Đổi kiểu lời chúc',
+              'Tư vấn trà tặng kèm',
+              'Chính sách giao hàng',
+              'Giá Hộp Quà Tâm Ý',
+            ];
+      }
+      return isEn
+        ? [
+            'Birthday wish for Mom',
+            'Thank-you note for Teacher',
+            'Try another style',
+            'Suggest a tea to pair',
+          ]
+        : [
+            'Lời chúc sinh nhật mẹ',
+            'Lời chúc cảm ơn thầy cô',
+            'Đổi kiểu lời chúc',
+            'Tư vấn trà tặng kèm',
+          ];
+
+    case 'BREWING_GUIDE':
+      return isEn
+        ? ['How much is it?', 'Gift recommendations', 'Shipping policy']
+        : ['Giá bao nhiêu?', 'Tư vấn quà tặng', 'Chính sách giao hàng'];
+
+    case 'DISCOUNT_INQUIRY':
+      return isEn
+        ? ['Tam Y 4-flavor gift box', 'Corporate gifting policy', 'Shipping policy']
+        : ['Tư vấn combo Tâm Ý', 'Xem Quà Doanh Nghiệp', 'Chính sách giao hàng'];
+
+    case 'SHIPPING_POLICY':
+      return isEn
+        ? ['Payment & VietQR guide', 'Return & exchange policy', 'Recommend a tea gift']
+        : ['Hình thức thanh toán', 'Chính sách đổi trả', 'Tư vấn chọn trà'];
+
+    case 'PAYMENT_POLICY':
+      return isEn
+        ? ['Shipping policy', 'Return & exchange policy', 'Price of Tam Y Gift Box']
+        : ['Chính sách giao hàng', 'Chính sách đổi trả', 'Giá Hộp Quà Tâm Ý'];
+
+    case 'RETURN_POLICY':
+      return isEn
+        ? ['Store contact & address', 'Shipping policy', 'Recommend a tea gift']
+        : ['Liên hệ cửa hàng', 'Chính sách giao hàng', 'Tư vấn sản phẩm'];
+
+    case 'CORPORATE_GIFTING':
+      return isEn
+        ? ['Tam Y 4-flavor gift box', 'Store contact & address', 'Shipping policy']
+        : ['Xem combo Tâm Ý', 'Liên hệ hotline', 'Chính sách giao hàng'];
+
+    case 'ORIGIN_STORY':
+      return isEn
+        ? ['Tam Y 4-flavor gift box', 'Pomelo Blossom Tea – AN', 'Jasmine Blossom Tea – THƯƠNG']
+        : ['Xem combo Tâm Ý', 'Trà Hương Hoa Bưởi - AN', 'Trà Hương Hoa Nhài - THƯƠNG'];
+
+    case 'STORE_CONTACT':
+      return isEn
+        ? ['Recommend a tea gift', 'Shipping policy', 'Corporate gifting']
+        : ['Tư vấn quà tặng', 'Chính sách giao hàng', 'Quà Doanh Nghiệp'];
+
+    case 'CLEAR_CONTEXT':
+      return isEn
+        ? [
+            'Tea gift for Mom',
+            'Help me write a gift card message',
+            'Tam Y 4-flavor gift box',
+            'Tea pricing guide',
+          ]
+        : [
+            'Tư vấn quà tặng mẹ',
+            'Hỗ trợ viết lời chúc',
+            'Combo Tâm Ý 4 vị',
+            'Xem giá các loại trà',
+          ];
+
+    case 'FALLBACK_CLARIFY':
+    default:
+      return isEn
+        ? [
+            'Gift for Mom or Dad',
+            'Help me write a gift card message',
+            'Corporate partner gift',
+            'Price of tea boxes',
+            'Store contact & address',
+          ]
+        : [
+            'Trà tặng người thân',
+            'Hỗ trợ viết lời chúc',
+            'Trà biếu đối tác',
+            'Xem bảng giá trà',
+            'Liên hệ cửa hàng',
+          ];
+  }
+}
 
 /**
  * Compose natural, grounded response in the active UI locale for given intent and state context.
@@ -40,20 +212,9 @@ export function composeResponse(
           ];
       const text = greetings[context.turnCount % greetings.length];
       return {
+        intent,
         text,
-        suggestedQuickReplies: isEn
-          ? [
-              'Tea gift for Mom',
-              'Light gentle floral tea',
-              'Tam Y 4-flavor gift box',
-              'Shipping policy',
-            ]
-          : [
-              'Tư vấn quà tặng mẹ',
-              'Trà hương nhẹ nhàng',
-              'Combo Tâm Ý 4 vị',
-              'Chính sách giao hàng',
-            ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -81,41 +242,21 @@ export function composeResponse(
       }
 
       return {
+        intent,
         text,
         products: rec.products,
         productRecommendationReason: rec.reason,
-        suggestedQuickReplies: isEn
-          ? [
-              'Write a gift card note',
-              'More affordable option?',
-              'How to brew this tea',
-              'Shipping & payment',
-            ]
-          : [
-              'Viết thiệp giúp tôi',
-              'Có loại rẻ hơn không?',
-              'Cách pha trà ngon',
-              'Xem giỏ hàng',
-            ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
     case 'CHEAPER_ALTERNATIVE': {
       const rec = recommendProducts(context, locale);
       return {
+        intent,
         text: rec.reason,
         products: rec.products,
-        suggestedQuickReplies: isEn
-          ? [
-              'Write a gift card note',
-              'How to brew this tea',
-              'Shipping policy',
-            ]
-          : [
-              'Viết thiệp giúp tôi',
-              'Cách pha trà này',
-              'Chính sách giao hàng',
-            ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -130,13 +271,10 @@ export function composeResponse(
         text += `Every online order currently includes complimentary nationwide shipping plus gift presentation and keepsake calligraphy cards.`;
 
         return {
+          intent,
           text,
           products: [product],
-          suggestedQuickReplies: [
-            'More affordable option?',
-            'Write a gift card note',
-            'Shipping policy',
-          ],
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
         };
       }
 
@@ -145,13 +283,10 @@ export function composeResponse(
       text += `Hiện Mộc Ngôn Hương đang miễn phí vận chuyển toàn quốc và tặng kèm hộp quà, thiệp lời chúc cho mỗi đơn hàng ạ.`;
 
       return {
+        intent,
         text,
         products: [product],
-        suggestedQuickReplies: [
-          'Có loại rẻ hơn không?',
-          'Viết thiệp tặng kèm',
-          'Chính sách giao hàng',
-        ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -168,13 +303,10 @@ export function composeResponse(
         text += `*“${fact.storyQuote}”*`;
 
         return {
+          intent,
           text,
           products: [product],
-          suggestedQuickReplies: [
-            'How to brew this tea',
-            'Write a gift card note',
-            'More affordable option?',
-          ],
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
         };
       }
 
@@ -185,13 +317,10 @@ export function composeResponse(
       text += `*“${fact.storyQuote}”*`;
 
       return {
+        intent,
         text,
         products: [product],
-        suggestedQuickReplies: [
-          'Cách pha trà này',
-          'Viết thiệp giúp tôi',
-          'Có loại rẻ hơn không?',
-        ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -199,26 +328,38 @@ export function composeResponse(
       const cardRes = generateCardSuggestions(
         {
           recipientCategory: context.recipient,
-          recipientRaw: context.recipientRaw,
           occasionCategory: context.occasion,
-          occasionRaw: context.occasionRaw,
+          variantIndex: context.cardVariantIndex ?? 0,
         },
         locale
       );
 
+      const hasRecipient = Boolean(context.recipient && context.recipient !== 'general');
+      const hasOccasion = Boolean(context.occasion && context.occasion !== 'general');
+      const hasCardTarget = hasRecipient || hasOccasion;
+      const recipientLabel = hasRecipient
+        ? getRecipientDisplayName(context.recipient, locale)
+        : isEn
+          ? 'your loved one'
+          : 'người thương';
+      const occasionLabel = getOccasionDisplayName(context.occasion, locale);
+
       if (isEn) {
-        const recipientLabel =
-          context.recipientRaw ||
-          (context.recipient ? EN_RECIPIENT_DISPLAY_NAMES[context.recipient] : 'your loved one');
-        const text = `I prepared 3 card-message styles tailored for **${recipientLabel}** (each within 280 characters). Choose one or customize it further in our Gift Studio:\n`;
+        let text: string;
+        if (hasRecipient && hasOccasion) {
+          text = `I prepared 3 gift card message styles for **${occasionLabel}** tailored for **${recipientLabel}** (each within 280 characters). Choose one to copy or customize in our Gift Studio:\n`;
+        } else if (hasOccasion) {
+          text = `I prepared 3 gift card message styles for **${occasionLabel}** (each within 280 characters). Choose one to copy or customize in our Gift Studio:\n`;
+        } else if (hasRecipient) {
+          text = `I prepared 3 gift card message styles tailored for **${recipientLabel}** (each within 280 characters). Choose one to copy or customize in our Gift Studio:\n`;
+        } else {
+          text = `I prepared 3 gift card message styles for **${recipientLabel}** (each within 280 characters). Tell me the recipient or occasion (such as Mom, Teacher, birthday, or thank-you) if you would like them tailored further:\n`;
+        }
         return {
+          intent,
           text,
           cardSuggestions: cardRes.suggestions,
-          suggestedQuickReplies: [
-            'Suggest a tea to pair',
-            'Shipping policy',
-            'Price of Tam Y Gift Box',
-          ],
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale, { hasCardTarget }),
           action: {
             type: 'OPEN_GIFT_JOURNEY',
             payload: {
@@ -229,17 +370,22 @@ export function composeResponse(
         };
       }
 
-      const recipientLabel = context.recipientRaw || (context.recipient ? context.recipient : 'người thương');
-      let text = `Mình đã chuẩn bị sẵn 3 phong cách lời chúc dành tặng **${recipientLabel}** (dưới 280 ký tự), bạn có thể chọn hoặc chỉnh sửa theo ý mình nhé:\n`;
+      let text: string;
+      if (hasRecipient && hasOccasion) {
+        text = `Mình đã chuẩn bị sẵn 3 phong cách lời chúc cho **${occasionLabel}** dành tặng **${recipientLabel}** (dưới 280 ký tự), bạn có thể sao chép hoặc dùng ngay cho thiệp quà nhé:\n`;
+      } else if (hasOccasion) {
+        text = `Mình đã chuẩn bị sẵn 3 phong cách lời chúc cho **${occasionLabel}** (dưới 280 ký tự), bạn có thể sao chép hoặc dùng ngay cho thiệp quà nhé:\n`;
+      } else if (hasRecipient) {
+        text = `Mình đã chuẩn bị sẵn 3 phong cách lời chúc dành tặng **${recipientLabel}** (dưới 280 ký tự), bạn có thể sao chép hoặc dùng ngay cho thiệp quà nhé:\n`;
+      } else {
+        text = `Mình đã chuẩn bị sẵn 3 phong cách lời chúc dành tặng **${recipientLabel}** (dưới 280 ký tự). Bạn có thể cho mình biết thêm người nhận hoặc dịp tặng (ví dụ: sinh nhật mẹ, cảm ơn thầy cô) để lời chúc sát ý hơn nhé:\n`;
+      }
 
       return {
+        intent,
         text,
         cardSuggestions: cardRes.suggestions,
-        suggestedQuickReplies: [
-          'Đổi kiểu lời chúc',
-          'Chọn thêm trà tặng',
-          'Chuyển vào Xưởng Quà',
-        ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale, { hasCardTarget }),
         action: {
           type: 'OPEN_GIFT_JOURNEY',
           payload: {
@@ -261,12 +407,9 @@ export function composeResponse(
         text += `3. **Steeping time:** ${fact.brewing.time} for the first infusion.\n\n`;
         text += `💡 *Tip:* Decant the steeped liquor completely between infusions. Quality buds yield 3–4 flavorful steeps with a lasting sweet finish.`;
         return {
+          intent,
           text,
-          suggestedQuickReplies: [
-            'How much is it?',
-            'Gift recommendations',
-            'Shipping policy',
-          ],
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
         };
       }
 
@@ -277,12 +420,9 @@ export function composeResponse(
       text += `💡 *Mẹo nhỏ:* Rót kiệt nước trà ra tống trước khi thưởng thức. Trà hãm được 3 – 4 tuần nước mà vẫn giữ được hậu ngọt sâu lắng.`;
 
       return {
+        intent,
         text,
-        suggestedQuickReplies: [
-          'Giá bao nhiêu?',
-          'Tư vấn quà tặng',
-          'Chính sách giao hàng',
-        ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -291,12 +431,9 @@ export function composeResponse(
         let text = `Mộc Ngôn Hương currently follows transparent **official listed VND pricing** (**289,000 VND** per 100g single-flavor gift box; **399,000 VND** per "Tâm Ý" 4-flavor gift box) with **complimentary nationwide shipping** and personalized message cards included.\n\n`;
         text += `For corporate events or bulk gift orders, please visit our **Corporate Gifts** page or contact Hotline/Zalo **${BUSINESS_CONTACT.hotlineDisplay}** (email: ${BUSINESS_CONTACT.email}) for a tailored quotation.`;
         return {
+          intent,
           text,
-          suggestedQuickReplies: [
-            'Tam Y 4-flavor gift box',
-            'Corporate gifting policy',
-            'Shipping policy',
-          ],
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
         };
       }
 
@@ -304,12 +441,9 @@ export function composeResponse(
       text += `Nếu bạn đặt số lượng lớn cho doanh nghiệp hoặc sự kiện, vui lòng tham khảo trang **Quà Doanh Nghiệp** hoặc liên hệ Hotline/Zalo **${BUSINESS_CONTACT.hotlineDisplay}** (email: ${BUSINESS_CONTACT.email}) để được tư vấn báo giá riêng nhé.`;
 
       return {
+        intent,
         text,
-        suggestedQuickReplies: [
-          'Tư vấn combo Tâm Ý',
-          'Xem Quà Doanh Nghiệp',
-          'Chính sách giao hàng',
-        ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -321,12 +455,9 @@ export function composeResponse(
         text += `• **Parcel inspection:** ${STORE_POLICIES_EN.shipping.inspection}\n`;
         text += `• **Protective packing:** Reinforced gift cartons with protective cushioning so boxes arrive crisp and intact.`;
         return {
+          intent,
           text,
-          suggestedQuickReplies: [
-            'Payment & VietQR guide',
-            'Return & exchange policy',
-            'Recommend a tea gift',
-          ],
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
         };
       }
 
@@ -337,12 +468,9 @@ export function composeResponse(
       text += `• **Đóng gói:** Hộp carton chịu lực bọc xốp chống sốc, kèm túi vải đay mộc mạc đảm bảo nguyên vẹn khi tới tay bạn.`;
 
       return {
+        intent,
         text,
-        suggestedQuickReplies: [
-          'Hình thức thanh toán',
-          'Chính sách đổi trả',
-          'Tư vấn chọn trà',
-        ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -353,12 +481,9 @@ export function composeResponse(
         text += `2. **Manual VietQR Bank Transfer (BIDV • NAPAS 247):** After checkout, scan the generated QR code with exact \`MNHXXXXXX\` transfer reference and click "I have transferred" — our team verifies transactions manually against our bank statement before confirming payment.\n`;
         text += `All orders receive confirmation updates by email and phone.`;
         return {
+          intent,
           text,
-          suggestedQuickReplies: [
-            'Shipping policy',
-            'Return & exchange policy',
-            'Price of Tam Y Gift Box',
-          ],
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
         };
       }
 
@@ -368,12 +493,9 @@ export function composeResponse(
       text += `Tất cả các đơn hàng đều được xác nhận qua email và số điện thoại chi tiết.`;
 
       return {
+        intent,
         text,
-        suggestedQuickReplies: [
-          'Chính sách giao hàng',
-          'Chính sách đổi trả',
-          'Xem giỏ hàng',
-        ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -384,12 +506,9 @@ export function composeResponse(
         text += `• **Eligibility:** ${STORE_POLICIES_EN.returnPolicy.conditions}\n`;
         text += `• **Direct support hotline:** **${STORE_POLICIES_EN.contact.hotline}**.`;
         return {
+          intent,
           text,
-          suggestedQuickReplies: [
-            'Store contact & address',
-            'Shipping policy',
-            'Recommend a tea gift',
-          ],
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
         };
       }
 
@@ -399,12 +518,9 @@ export function composeResponse(
       text += `• Hotline hỗ trợ trực tiếp: **${STORE_POLICIES.contact.hotline}**.`;
 
       return {
+        intent,
         text,
-        suggestedQuickReplies: [
-          'Liên hệ cửa hàng',
-          'Chính sách giao hàng',
-          'Tư vấn sản phẩm',
-        ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -416,12 +532,9 @@ export function composeResponse(
         text += `• Full VAT invoicing and nationwide multi-address dispatch support.\n`;
         text += `📞 Contact us: **${STORE_POLICIES_EN.corporateGifting.contactMethod}**`;
         return {
+          intent,
           text,
-          suggestedQuickReplies: [
-            'Tam Y 4-flavor gift box',
-            'Store contact & address',
-            'Shipping policy',
-          ],
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
         };
       }
 
@@ -432,12 +545,9 @@ export function composeResponse(
       text += `📞 Xin vui lòng liên hệ: **${STORE_POLICIES.corporateGifting.contactMethod}**.`;
 
       return {
+        intent,
         text,
-        suggestedQuickReplies: [
-          'Xem combo Tâm Ý',
-          'Liên hệ hotline',
-          'Chính sách giao hàng',
-        ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -447,12 +557,9 @@ export function composeResponse(
         text += `Rooted in the heirloom La Bằng tea region along the Tam Đảo foothills (Thái Nguyên), our hand-picked green tea buds are scented over repeated cycles with fresh seasonal blossoms—early-spring pomelo, night jasmine, wild highland chloranthus, and autumn young green rice.\n\n`;
         text += `Each box conveys four calm moods of affection: **An (Peace) — Thương (Love) — Cảm (Gratitude) — Nhớ (Nostalgia)**.`;
         return {
+          intent,
           text,
-          suggestedQuickReplies: [
-            'Tam Y 4-flavor gift box',
-            'Pomelo Blossom Tea – AN',
-            'Jasmine Blossom Tea – THƯƠNG',
-          ],
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
         };
       }
 
@@ -461,12 +568,9 @@ export function composeResponse(
       text += `Mỗi hộp quà không chỉ là một thức uống thanh sạch, mà còn là một câu chuyện gửi gắm 4 cung bậc cảm xúc: **An — Thương — Cảm — Nhớ**.`;
 
       return {
+        intent,
         text,
-        suggestedQuickReplies: [
-          'Xem combo Tâm Ý',
-          'Trà Hương Hoa Bưởi - AN',
-          'Trà Hương Hoa Nhài - THƯƠNG',
-        ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -478,12 +582,9 @@ export function composeResponse(
         text += `• **Email:** ${STORE_POLICIES_EN.contact.email}\n`;
         text += `• **Official website:** https://mocngonhuong.com`;
         return {
+          intent,
           text,
-          suggestedQuickReplies: [
-            'Recommend a tea gift',
-            'Shipping policy',
-            'Corporate gifting',
-          ],
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
         };
       }
 
@@ -494,33 +595,24 @@ export function composeResponse(
       text += `• **Website chính thức:** https://mocngonhuong.com`;
 
       return {
+        intent,
         text,
-        suggestedQuickReplies: [
-          'Tư vấn quà tặng',
-          'Chính sách giao hàng',
-          'Quà Doanh Nghiệp',
-        ],
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
     case 'CLEAR_CONTEXT': {
       if (isEn) {
         return {
-          text: 'Conversation reset! How can I help you choose the right tea or gift box today?',
-          suggestedQuickReplies: [
-            'Tea gift for Mom',
-            'Tam Y 4-flavor gift box',
-            'Tea pricing guide',
-          ],
+          intent,
+          text: 'Conversation reset! How can I help you choose the right tea, craft a gift card message, or answer any questions today?',
+          suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
         };
       }
       return {
-        text: 'Dạ, mình đã làm mới phiên trò chuyện rồi ạ! Bạn muốn mình hỗ trợ tư vấn chọn trà hay giải đáp thắc mắc nào khác không?',
-        suggestedQuickReplies: [
-          'Tư vấn quà tặng mẹ',
-          'Combo Tâm Ý 4 vị',
-          'Xem giá các loại trà',
-        ],
+        intent,
+        text: 'Dạ, mình đã làm mới phiên trò chuyện rồi ạ! Bạn muốn mình hỗ trợ tư vấn chọn trà, viết lời chúc thiệp quà hay giải đáp thắc mắc nào khác không?',
+        suggestedQuickReplies: getQuickRepliesForIntent(intent, locale),
       };
     }
 
@@ -528,23 +620,15 @@ export function composeResponse(
     default: {
       if (isEn) {
         return {
-          text: 'I did not quite catch that. Could you share who the tea is for, whether you prefer a light or rich aroma, or your preferred budget in VND so I can suggest the best match?',
-          suggestedQuickReplies: [
-            'Gift for Mom or Dad',
-            'Corporate partner gift',
-            'Price of tea boxes',
-            'Store contact & address',
-          ],
+          intent: 'FALLBACK_CLARIFY',
+          text: 'I did not quite catch that. Could you share who the tea is for, whether you would like help writing a gift card message, or your preferred aroma and budget in VND?',
+          suggestedQuickReplies: getQuickRepliesForIntent('FALLBACK_CLARIFY', locale),
         };
       }
       return {
-        text: 'Xin lỗi bạn, mình chưa hiểu rõ ý này lắm. Bạn có thể cho mình biết thêm thông tin (như người nhận, gu trà thanh hay đậm, hoặc mức ngân sách dự kiến) để mình tư vấn chính xác nhất nhé?',
-        suggestedQuickReplies: [
-          'Trà tặng người thân',
-          'Trà biếu đối tác',
-          'Xem bảng giá trà',
-          'Liên hệ cửa hàng',
-        ],
+        intent: 'FALLBACK_CLARIFY',
+        text: 'Xin lỗi bạn, mình chưa hiểu rõ ý này lắm. Bạn có thể cho mình biết thêm thông tin (như người nhận, nhu cầu viết lời chúc thiệp quà, gu trà thanh hay đậm, hoặc mức ngân sách dự kiến) để mình hỗ trợ chính xác nhất nhé?',
+        suggestedQuickReplies: getQuickRepliesForIntent('FALLBACK_CLARIFY', locale),
       };
     }
   }

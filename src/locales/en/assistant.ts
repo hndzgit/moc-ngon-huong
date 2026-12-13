@@ -27,6 +27,7 @@ export const assistant = {
       'Fresh conversation started! How may I help you pick the right floral tea or gift box today?',
     initialQuickReplies: [
       'Tea gift for Mom',
+      'Help me write a gift card message',
       'Light gentle floral tea',
       'Tam Y 4-flavor gift box',
       'Shipping & VietQR guide',

@@ -27,6 +27,7 @@ export const assistant = {
       'Dạ, mình đã làm mới phiên trò chuyện rồi ạ! Bạn muốn mình tư vấn chọn vị trà hay giải đáp thắc mắc nào khác không?',
     initialQuickReplies: [
       'Tư vấn quà tặng mẹ',
+      'Hỗ trợ viết lời chúc',
       'Trà hương nhẹ nhàng',
       'Combo Tâm Ý 4 vị',
       'Chính sách giao hàng',

@@ -44,6 +44,19 @@ export function tokenizeWords(str: string): string[] {
 }
 
 /**
+ * Normalize punctuation variants (hyphens -> spaces, apostrophes removed) for phrase matching
+ * so inputs like "thank-you message" or "Mother's Day" match "thank you message" / "mothers day".
+ */
+export function normalizePhrasePunctuation(str: string): string {
+  if (!str) return '';
+  return str
+    .replace(/['’`]/g, '')
+    .replace(/[-–—]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
  * Strict whole-word or phrase boundary check.
  * NEVER matches substrings inside unrelated words (e.g. 'an' inside 'ban' or 'hoan').
  */
@@ -53,7 +66,19 @@ export function containsPhrase(normalizedText: string, phrase: string): boolean 
   // Escape regex special characters in phrase
   const escaped = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const regex = new RegExp(`(^|\\s|[.,!?;:()\\-"'/\\[\\]])${escaped}($|\\s|[.,!?;:()\\-"'/\\[\\]])`, 'i');
-  return regex.test(` ${normalizedText} `);
+  if (regex.test(` ${normalizedText} `)) {
+    return true;
+  }
+
+  // Punctuation-relaxed whole-word check for hyphenated / apostrophe forms (e.g. thank-you, teachers' day)
+  const looseText = normalizePhrasePunctuation(normalizedText);
+  const loosePhrase = normalizePhrasePunctuation(p);
+  if (!loosePhrase || (looseText === normalizedText && loosePhrase === p)) {
+    return false;
+  }
+  const escapedLoose = loosePhrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const looseRegex = new RegExp(`(^|\\s|[.,!?;:()"/\\[\\]])${escapedLoose}($|\\s|[.,!?;:()"/\\[\\]])`, 'i');
+  return looseRegex.test(` ${looseText} `);
 }
 
 /**

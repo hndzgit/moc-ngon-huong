@@ -11,8 +11,8 @@ import { BUSINESS_CONTACT } from '../lib/contact';
 import type { CatalogProductFact } from './catalogKnowledge';
 
 export const EN_RECIPIENT_SYNONYMS: Record<RecipientCategory, string[]> = {
-  mother: ['mom', 'mother', 'mommy', 'mama', 'mum', 'for mom', 'for my mom', 'for mother'],
-  father: ['dad', 'father', 'daddy', 'papa', 'for dad', 'for my dad', 'for father'],
+  mother: ['mom', 'mother', 'mommy', 'mama', 'mum', 'for mom', 'for my mom', 'for mother', 'my mother'],
+  father: ['dad', 'father', 'daddy', 'papa', 'for dad', 'for my dad', 'for father', 'my father'],
   parents: ['parents', 'mom and dad', 'mother and father', 'elderly parents', 'for parents'],
   grandparents: ['grandparents', 'grandma', 'grandpa', 'grandmother', 'grandfather', 'elderly'],
   teacher: ['teacher', 'teachers', 'professor', 'lecturer', 'mentor', 'tutor', 'instructor'],
@@ -28,13 +28,16 @@ export const EN_RECIPIENT_SYNONYMS: Record<RecipientCategory, string[]> = {
     'partner',
     'loved one',
     'sweetheart',
+    'fiance',
+    'fiancee',
   ],
-  friend: ['friend', 'best friend', 'close friend', 'classmate', 'pal', 'buddy'],
+  friend: ['friend', 'best friend', 'close friend', 'classmate', 'pal', 'buddy', 'sister', 'brother'],
   business: [
     'business',
     'business partner',
     'corporate',
     'client',
+    'clients',
     'customer',
     'boss',
     'manager',
@@ -49,13 +52,13 @@ export const EN_RECIPIENT_SYNONYMS: Record<RecipientCategory, string[]> = {
 };
 
 export const EN_OCCASION_SYNONYMS: Record<OccasionCategory, string[]> = {
-  tet: ['tet', 'lunar new year', 'new year', 'spring holiday'],
-  teachers_day: ['teachers day', 'teacher day', '20/11', 'appreciation day'],
-  women_day: ['womens day', 'women day', '8/3', '20/10', 'mothers day'],
+  tet: ['tet', 'lunar new year', 'new year', 'spring holiday', 'new year wish'],
+  teachers_day: ['teachers day', 'teacher day', '20/11', '20-11', 'appreciation day'],
+  women_day: ['womens day', 'women day', 'international womens day', '8/3', '8-3', '20/10', '20-10', 'mothers day', 'mother day'],
   vu_lan: ['vu lan', 'filial piety'],
-  birthday: ['birthday', 'bday', 'anniversary'],
-  gratitude: ['thank you', 'thanks', 'gratitude', 'appreciation', 'grateful'],
-  corporate: ['company event', 'conference', 'corporate gifting', 'client appreciation', 'year end', 'onboarding'],
+  birthday: ['birthday', 'bday', 'anniversary', 'happy birthday'],
+  gratitude: ['thank you', 'thank-you', 'thanks', 'gratitude', 'appreciation', 'grateful', 'thankful'],
+  corporate: ['company event', 'conference', 'corporate gifting', 'client appreciation', 'year end', 'onboarding', 'grand opening'],
   family_visit: ['visit family', 'housewarming', 'visiting', 'homecoming', 'reunion'],
   general: ['special occasion', 'celebration', 'gathering', 'holiday'],
 };
@@ -73,16 +76,47 @@ export const EN_INTENT_KEYWORDS = {
   reset: ['start over', 'clear chat', 'new chat', 'new conversation', 'reset chat', 'reset'],
   cheaper: ['cheaper', 'more affordable', 'less expensive', 'lower price', 'budget option', 'affordable'],
   cardWriting: [
+    'help me write a gift card message',
+    'write a gift card message',
+    'write a gift card note',
+    'write a greeting card',
+    'write a birthday wish',
+    'write a thank you message',
+    'write a thank you note',
     'write a card',
     'write card',
     'gift card message',
+    'gift card note',
     'card message',
+    'card note',
+    'gift note',
+    'gift message',
     'greeting card',
+    'greeting message',
+    'birthday wish',
+    'birthday card',
+    'birthday message',
+    'thank you message',
+    'thank you note',
+    'thank you card',
+    'appreciation note',
+    'appreciation message',
     'write message',
+    'write a message',
+    'write a note',
+    'write a wish',
+    'write wishes',
     'message suggestion',
     'wish suggestion',
     'card wish',
     'personal note',
+    'card ideas',
+    'try another style',
+    'another card style',
+    'change card style',
+    'different card style',
+    'more card ideas',
+    'more wish ideas',
   ],
   brewing: [
     'how to brew',
@@ -112,7 +146,18 @@ export const EN_INTENT_KEYWORDS = {
   returnPolicy: ['return policy', 'exchange', 'refund', 'damaged', 'broken box', 'warranty'],
   story: ['origin', 'story', 'la bang', 'tan cuong', 'heritage', 'craft', 'artisan', 'about moc ngon huong'],
   contact: ['contact', 'address', 'store location', 'shop address', 'hotline', 'phone', 'zalo', 'visit store'],
-  recommend: ['recommend', 'suggest', 'gift for', 'tea gift', 'looking for', 'which tea', 'best tea', 'help me choose'],
+  recommend: [
+    'recommend',
+    'recommendation',
+    'recommendations',
+    'suggest',
+    'gift for',
+    'tea gift',
+    'looking for',
+    'which tea',
+    'best tea',
+    'help me choose',
+  ],
   greeting: ['hello', 'hi there', 'hey', 'good morning', 'good afternoon', 'good evening'],
 };
 
@@ -284,6 +329,18 @@ export const EN_RECIPIENT_DISPLAY_NAMES: Record<RecipientCategory, string> = {
   general: 'Loved One',
 };
 
+export const EN_OCCASION_DISPLAY_NAMES: Record<OccasionCategory, string> = {
+  tet: 'Tet / Lunar New Year',
+  teachers_day: "Teachers' Day",
+  women_day: "Women's / Mother's Day",
+  birthday: 'a birthday',
+  vu_lan: 'Vu Lan',
+  gratitude: 'a thank-you note',
+  corporate: 'a corporate occasion',
+  family_visit: 'a family visit',
+  general: '',
+};
+
 export const EN_TEMPLATES: Record<
   RecipientCategory,
   {
@@ -301,9 +358,11 @@ export const EN_TEMPLATES: Record<
     ],
     formal: [
       'Wishing Mom abundant health, serenity, and peace. May this gentle tea convey gratitude words alone could never hold.',
+      'Dearest Mom, may every quiet cup of handcrafted La Bằng blossom tea bring you lasting comfort, wellness, and calm.',
     ],
     short: [
       'A cup of fragrant tea for Mom—wishing you lasting peace and vibrant health.',
+      'One warm cup of blossom tea, carrying endless love and gratitude to Mom.',
     ],
     recommendedEmotion: 'AN',
     intentionId: 'peace',
@@ -311,12 +370,15 @@ export const EN_TEMPLATES: Record<
   father: {
     warm: [
       'Dad, sending you handcrafted floral tea to unwind with in quiet moments—wishing you strength, calm, and good health always.',
+      'Dear Dad, may a warm morning pot of artisan tea bring calm stillness, lasting vitality, and peaceful days ahead.',
     ],
     formal: [
       'Wishing Dad enduring health, composure, and peaceful longevity. With deepest gratitude and respect.',
+      'Respectfully gifting handcrafted La Bằng tea to Dad—wishing you steady health, peace of mind, and serene mornings.',
     ],
     short: [
       'A warm cup of tea for Dad—wishing you peace of mind and lasting wellness.',
+      'Handcrafted floral tea for Dad, with wishes for strength and quiet joy.',
     ],
     recommendedEmotion: 'AN',
     intentionId: 'peace',
@@ -324,12 +386,15 @@ export const EN_TEMPLATES: Record<
   parents: {
     warm: [
       'Sending Mom & Dad an aromatic pot of tea—wishing every morning brings calm, health, and warm laughter together.',
+      'Dear Mom & Dad, may each fragrant cup of blossom tea bring restful moments, enduring wellness, and peaceful days together.',
     ],
     formal: [
       'With deepest filial gratitude, wishing Mom & Dad good health, peace at heart, and joyful longevity.',
+      'Respectfully presenting handcrafted La Bằng tea to Mom & Dad in gratitude for your lifelong love and care.',
     ],
     short: [
       'Handcrafted tea sent with love—wishing Mom & Dad lasting wellness and peace.',
+      'Warm tea and heartfelt gratitude for Mom & Dad—wishing you serenity every day.',
     ],
     recommendedEmotion: 'AN',
     intentionId: 'peace',
@@ -337,12 +402,15 @@ export const EN_TEMPLATES: Record<
   grandparents: {
     warm: [
       'Wishing Grandma and Grandpa radiant health, peaceful mornings over fragrant pomelo tea, and joyful family moments.',
+      'Sending Grandma and Grandpa crisp blossom tea—may every morning feel serene, healthy, and filled with family warmth.',
     ],
     formal: [
       'Respectfully wishing Grandma and Grandpa longevity, serenity, and peaceful days surrounded by family.',
+      'With deepest reverence, presenting handcrafted La Bằng tea to Grandma and Grandpa with wishes for lasting health.',
     ],
     short: [
       'A cup of serene pomelo tea for Grandma and Grandpa—wishing you health and joy.',
+      'Warm blossom tea for Grandma and Grandpa—wishing you peaceful, bright days.',
     ],
     recommendedEmotion: 'AN',
     intentionId: 'peace',
@@ -350,12 +418,15 @@ export const EN_TEMPLATES: Record<
   teacher: {
     warm: [
       'Sending a fragrant cup of tea with heartfelt thanks for every patient lesson, guidance, and care you shared.',
+      'Dear Teacher, wishing you calm moments over warm floral tea, vibrant health, and lasting joy in every class you inspire.',
     ],
     formal: [
       'Respectfully wishing you strong health, fulfillment, and continued inspiration on your noble teaching journey.',
+      'With sincere admiration, presenting handcrafted La Bằng tea in deep gratitude for your wisdom and dedication.',
     ],
     short: [
       'With sincere gratitude for your wisdom and guidance—wishing you calm joy.',
+      'A fragrant cup of tea for a wonderful Teacher—thank you for inspiring us.',
     ],
     recommendedEmotion: 'CAM',
     intentionId: 'thanks',
@@ -363,12 +434,15 @@ export const EN_TEMPLATES: Record<
   partner: {
     warm: [
       'A quiet breath of jasmine tea for you—may every busy day soften into calm warmth whenever you sip it.',
+      'Thank you for walking beside me through every season. May our days stay as gentle and fragrant as evening jasmine.',
     ],
     formal: [
       'To someone deeply cherished: thank you for walking alongside me. Wishing us endless tenderness and calm.',
+      'A small floral tea keepsake for my dearest—thank you for every moment of understanding, warmth, and care.',
     ],
     short: [
       'Fragrant jasmine tea, carrying quiet affection across every morning.',
+      'Quiet warmth in every steep—sending all my affection to you.',
     ],
     recommendedEmotion: 'THUONG',
     intentionId: 'love',
@@ -376,12 +450,15 @@ export const EN_TEMPLATES: Record<
   friend: {
     warm: [
       'Sending a taste of Hanoi autumn tea for your desk breaks—wishing you bright energy, luck, and smooth days ahead.',
+      'Thinking of you! Pause your busy week for a fragrant cup of tea—wishing you good fortune, calm, and joyful days.',
     ],
     formal: [
       'Wishing a valued friend lasting vitality, smooth milestones, and cherished memories ahead.',
+      'A refined tea gift for a treasured friend—may our friendship remain warm and enduring through every season.',
     ],
     short: [
       'Fragrant tea to keep warm memories close—here is to an enduring friendship.',
+      'Sharing a calm cup of tea—wishing my dear friend smooth, bright days ahead.',
     ],
     recommendedEmotion: 'NHO',
     intentionId: 'memory',
@@ -389,12 +466,15 @@ export const EN_TEMPLATES: Record<
   business: {
     warm: [
       'Dear Partner, presenting a refined artisan tea gift with our wishes for lasting collaboration and shared prosperity.',
+      'Sharing handcrafted La Bằng blossom tea with warm wishes for your team’s continued growth, vitality, and success.',
     ],
     formal: [
-      'Respectfully gifting handcrafted La Bang green tea in sincere appreciation of your valued partnership and trust.',
+      'Respectfully gifting handcrafted La Bằng green tea in sincere appreciation of your valued partnership and trust.',
+      'With our highest regards, wishing your organization enduring prosperity, smooth ventures, and continued success.',
     ],
     short: [
       'Thank you for your partnership—wishing your team continued success and prosperity.',
+      'With sincere appreciation for your trust—wishing you a prosperous year ahead.',
     ],
     recommendedEmotion: 'AN',
     intentionId: 'thanks',
@@ -402,12 +482,15 @@ export const EN_TEMPLATES: Record<
   self: {
     warm: [
       'For myself: a gentle pause amidst busy routines—breathe in calm tea steam and be kind to yourself today.',
+      'Let the day’s noise fade with the steam of a fragrant cup—honoring stillness, balance, and quiet renewal.',
     ],
     formal: [
       'Taking a mindful moment with clean artisan tea to restore inner calm and clarity.',
+      'Nurturing body and mind with traditional handcrafted La Bằng green tea.',
     ],
     short: [
       'Slow down, steep a cup, and honor a quiet moment just for you.',
+      'A calm cup of blossom tea—gifting myself stillness today.',
     ],
     recommendedEmotion: 'AN',
     intentionId: 'peace',
@@ -415,12 +498,15 @@ export const EN_TEMPLATES: Record<
   general: {
     warm: [
       'Sharing fragrant artisan tea with wishes for peaceful days filled with warmth, gentle stillness, and care.',
+      'Sending you a quiet cup of blossom tea—may each day unfold gently with comfort, good health, and joyful moments.',
     ],
     formal: [
       'Respectfully wishing you enduring health, harmony, and fulfillment in every season ahead.',
+      'Presenting handcrafted La Bằng floral tea with our warmest wishes for serenity, wellness, and lasting joy.',
     ],
     short: [
       'Sharing aroma, sending care—wishing you a peaceful and joyful day.',
+      'A fragrant cup of tea with heartfelt wishes for calm and happiness.',
     ],
     recommendedEmotion: 'AN',
     intentionId: 'peace',

@@ -10,7 +10,7 @@ import {
 } from './types';
 import {
   removeVietnameseDiacritics,
-  tokenizeWords,
+  normalizePhrasePunctuation,
   containsPhrase,
   fuzzyContains,
 } from './vietnameseUtils';
@@ -88,11 +88,33 @@ export function extractBudget(normalizedQuery: string): { budgetMax?: number; bu
   return {};
 }
 
+const VIETNAMESE_DIACRITIC_RE =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+const ENGLISH_SIGNAL_RE =
+  /\b(help|write|draft|compose|create|gift|card|message|note|wish|wishes|birthday|thank|thanks|please|could|would|should|for|my|the|this|that|how|much|price|shipping|payment|brew|recommend|recommendation|recommendations|suggest|tea|box|flavor|floral|light|gentle|sweet|warm|rich|affordable|cheaper|reset|clear|start|over|chat|hello|mother|mom|father|dad|parents|teacher|friend|partner|corporate|style|another|pair)\b/i;
+
+const VIETNAMESE_ASCII_SIGNAL_RE =
+  /\b(tang|bieu|qua|tra|mua|gia|pha|thiep|chuc|nguoi|thay|co|bo|ong|ba|tu\s+van|goi\s+y|minh|toi|khong|bao\s+nhieu|duoi|tam|khoang|loi\s+chuc|ho\s+tro|viet)\b/i;
+
+const ENGLISH_OBJECT_ME_RE =
+  /\b(help|give|tell|show|let|assist|send|for|to|with|guide|remind|recommend|suggest)\s+me\b/i;
+
+function isLikelyEnglishQuery(rawQuery: string, norm: string): boolean {
+  if (VIETNAMESE_DIACRITIC_RE.test(rawQuery)) return false;
+  const loose = normalizePhrasePunctuation(norm);
+  return ENGLISH_SIGNAL_RE.test(loose) && !VIETNAMESE_ASCII_SIGNAL_RE.test(loose);
+}
+
 /**
  * Extract recipient from query
  */
-export function extractRecipient(queryNormalized: string): { recipient?: RecipientCategory; raw?: string } {
-  const norm = removeVietnameseDiacritics(queryNormalized);
+export function extractRecipient(rawOrNormalizedQuery: string): { recipient?: RecipientCategory; raw?: string } {
+  const rawNfc = (rawOrNormalizedQuery || '').normalize('NFC');
+  const norm = removeVietnameseDiacritics(rawNfc);
+  const likelyEnglish = isLikelyEnglishQuery(rawNfc, norm);
+  const hasAccentedMother = /(^|\s|[.,!?;:()\-'"/])mẹ($|\s|[.,!?;:()\-'"/])/i.test(rawNfc);
+  const looseNorm = normalizePhrasePunctuation(norm);
 
   // If the query is just a greeting like "hello ban", "chao ban", "hi there", don't extract friend
   const isGreetingQuery =
@@ -127,8 +149,23 @@ export function extractRecipient(queryNormalized: string): { recipient?: Recipie
   ];
 
   for (const cat of priorityRecipients) {
-    const synonyms = [...RECIPIENT_SYNONYMS[cat], ...(EN_RECIPIENT_SYNONYMS[cat] || [])];
+    // Check unambiguous English synonyms first when query looks English
+    const enSyns = EN_RECIPIENT_SYNONYMS[cat] || [];
+    const viSyns = RECIPIENT_SYNONYMS[cat] || [];
+    const synonyms = likelyEnglish ? [...enSyns, ...viSyns] : [...viSyns, ...enSyns];
+
     for (const syn of synonyms) {
+      // Prevent English pronoun "me" (e.g., "help me write a birthday wish", "for me")
+      // or English text-speak "u" from colliding with Vietnamese "mẹ" / "u".
+      if (cat === 'mother' && (syn === 'me' || syn === 'u')) {
+        if (syn === 'me' && hasAccentedMother) {
+          return { recipient: 'mother', raw: 'mẹ' };
+        }
+        if (likelyEnglish || ENGLISH_OBJECT_ME_RE.test(looseNorm)) {
+          continue;
+        }
+      }
+
       if (containsPhrase(norm, syn) || fuzzyContains(norm, syn, 0.88)) {
         return { recipient: cat, raw: syn };
       }
@@ -169,8 +206,11 @@ export function extractOccasion(queryNormalized: string): { occasion?: OccasionC
 /**
  * Extract flavor preference with weighted multi-feature scoring
  */
-export function extractFlavorPreference(queryNormalized: string): { flavorPreference?: FlavorProfileCategory; raw?: string } {
-  const norm = removeVietnameseDiacritics(queryNormalized);
+export function extractFlavorPreference(rawOrNormalizedQuery: string): { flavorPreference?: FlavorProfileCategory; raw?: string } {
+  const rawNfc = (rawOrNormalizedQuery || '').normalize('NFC');
+  const norm = removeVietnameseDiacritics(rawNfc);
+  const likelyEnglish = isLikelyEnglishQuery(rawNfc, norm);
+  const hasAccentedChat = /(^|\s|[.,!?;:()\-'"/])chát($|\s|[.,!?;:()\-'"/])/i.test(rawNfc);
   const categories: FlavorProfileCategory[] = ['gentle', 'sweet', 'warm', 'nutty', 'rich', 'floral'];
 
   let bestCat: FlavorProfileCategory | undefined;
@@ -183,6 +223,15 @@ export function extractFlavorPreference(queryNormalized: string): { flavorPrefer
     let matchedSyn = '';
 
     for (const syn of synonyms) {
+      // Avoid English "chat" ("reset chat", "clear chat") colliding with Vietnamese "chát" (astringent)
+      if (cat === 'rich' && syn === 'chat' && !hasAccentedChat && (likelyEnglish || /\b(new|clear|reset|start|open|close)\s+chat\b/i.test(norm))) {
+        continue;
+      }
+      // Avoid ".com" URL extension colliding with Vietnamese "cốm"
+      if (cat === 'nutty' && syn === 'com' && /\.com\b/i.test(norm) && !/\btra\s+com\b|\bhuong\s+com\b|\bcom\s+non\b/i.test(norm)) {
+        continue;
+      }
+
       if (containsPhrase(norm, syn)) {
         const weight = syn.includes(' ')
           ? 3
@@ -328,7 +377,58 @@ export function isCardWritingRequest(queryNormalized: string): boolean {
       return true;
     }
   }
+
+  const loose = normalizePhrasePunctuation(norm);
+
+  // Compound English card/wish writing requests with optional adjectives/recipients in between,
+  // e.g. "help me write a heartfelt birthday wish", "draft a short thank-you note for my teacher"
+  const enWriteVerb = /\b(write|draft|compose|create|suggest|craft|help\s+me\s+write|give\s+me)\b/i;
+  const enCardNoun = /\b(card|wish|wishes|note|notes|message|messages|greeting|greetings|dedication|blessing|blessings)\b/i;
+  if (enWriteVerb.test(loose) && enCardNoun.test(loose)) {
+    return true;
+  }
+
+  // Compound Vietnamese writing requests, e.g. "giúp mình viết một lời chúc ngắn cho mẹ"
+  const viWriteVerb = /\b(viet|soan|goi\s+y|ho\s+tro\s+viet)\b/i;
+  const viCardNoun = /\b(thiep|loi\s+chuc|cau\s+chuc|loi\s+nhan|chuc\s+mung|thong\s+diep)\b/i;
+  if (viWriteVerb.test(loose) && viCardNoun.test(loose)) {
+    return true;
+  }
+
   return false;
+}
+
+const CARD_STYLE_REFRESH_PHRASES = [
+  'doi kieu loi chuc',
+  'kieu loi chuc khac',
+  'mau loi chuc khac',
+  'loi chuc khac',
+  'try another style',
+  'another card style',
+  'change card style',
+  'different card style',
+  'more card ideas',
+  'more wish ideas',
+];
+
+export function isCardStyleRefreshRequest(query: string): boolean {
+  const norm = removeVietnameseDiacritics(query);
+  return CARD_STYLE_REFRESH_PHRASES.some((p) => containsPhrase(norm, p));
+}
+
+export function isExplicitProductRequest(query: string, entities: ExtractedEntities): boolean {
+  if (
+    entities.productIdsMentioned.length > 0 ||
+    entities.flavorPreference !== undefined ||
+    entities.budgetMax !== undefined ||
+    entities.budgetMin !== undefined
+  ) {
+    return true;
+  }
+  const loose = normalizePhrasePunctuation(removeVietnameseDiacritics(query));
+  return /\b(tra|tea|hop|box|combo|set|pair|recommend|recommendation|recommendations|suggest|buy|mua|tu\s+van|goi\s+y|chon\s+tra|chon\s+them)\b/i.test(
+    loose
+  );
 }
 
 /**
@@ -341,9 +441,9 @@ export function classifyIntent(query: string): {
 } {
   const norm = removeVietnameseDiacritics(query);
   const budget = extractBudget(norm);
-  const recipientRes = extractRecipient(norm);
+  const recipientRes = extractRecipient(query);
   const occasionRes = extractOccasion(norm);
-  const flavorRes = extractFlavorPreference(norm);
+  const flavorRes = extractFlavorPreference(query);
   const products = extractProductMentions(norm);
   const isCheaper = isCheaperAlternativeRequest(norm);
   const isCard = isCardWritingRequest(norm);

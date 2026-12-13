@@ -80,6 +80,7 @@ export interface ConversationContext {
   lastRecommendedProductIds: string[];
   lastIntent?: AssistantIntent;
   cardStyle?: 'warm' | 'formal' | 'short';
+  cardVariantIndex?: number;
   turnCount: number;
   history: Array<{ role: 'user' | 'assistant'; text: string }>;
 }
@@ -91,9 +92,12 @@ export interface CardSuggestionItem {
   recipient: string;
   text: string;
   charCount: number;
+  emotion?: TeaEmotion;
+  intention?: string;
 }
 
 export interface AssistantReply {
+  intent?: AssistantIntent;
   text: string;
   products?: Product[];
   productRecommendationReason?: string;

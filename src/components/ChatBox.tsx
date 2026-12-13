@@ -15,8 +15,9 @@ import {
   loadContextFromStorage,
   clearContextStorage,
   createInitialContext,
+  getQuickRepliesForIntent,
+  AssistantIntent,
   ConversationContext,
-  AssistantReply,
   CardSuggestionItem,
 } from '../assistant';
 
@@ -25,6 +26,9 @@ interface ChatMessage {
   sender: 'bot' | 'user';
   text: string;
   time: string;
+  systemKind?: 'welcome' | 'reset';
+  replyIntent?: AssistantIntent;
+  replyHasCardTarget?: boolean;
   products?: Product[];
   cardSuggestions?: CardSuggestionItem[];
   quickReplies?: string[];
@@ -69,32 +73,80 @@ export const ChatBox: React.FC<ChatBoxProps> = ({
   // Load persisted session context from browser storage
   const [context, setContext] = useState<ConversationContext>(() => loadContextFromStorage());
 
+  const localeRef = useRef(locale);
+  const contextRef = useRef(context);
+  const cartSummaryRef = useRef(cartSummary);
+  const tRef = useRef(t);
+  const pendingTimerRef = useRef<number | null>(null);
+
+  localeRef.current = locale;
+  contextRef.current = context;
+  cartSummaryRef.current = cartSummary;
+  tRef.current = t;
+
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome-1',
       sender: 'bot',
+      systemKind: 'welcome',
       text: t('chrome.welcomeMessage'),
       time: t('chrome.justNow'),
       quickReplies: initialQuickReplies,
     },
   ]);
 
-  // Sync untouched welcome bubble if user switches language before chatting
+  // Sync untouched welcome/reset bubble AND refresh quick-reply chips on mid-conversation language switches
   useEffect(() => {
+    const localizedInitialReplies = t('chrome.initialQuickReplies', {
+      returnObjects: true,
+    }) as string[];
+    const localizedJustNow = t('chrome.justNow');
+
     setMessages((prev) => {
-      if (prev.length === 1 && prev[0].id === 'welcome-1') {
+      if (prev.length === 1 && (prev[0].systemKind === 'welcome' || prev[0].systemKind === 'reset')) {
+        const messageKey =
+          prev[0].systemKind === 'reset' ? 'chrome.resetMessage' : 'chrome.welcomeMessage';
         return [
           {
             ...prev[0],
-            text: t('chrome.welcomeMessage'),
-            time: t('chrome.justNow'),
-            quickReplies: t('chrome.initialQuickReplies', { returnObjects: true }) as string[],
+            text: t(messageKey),
+            time: localizedJustNow,
+            quickReplies: localizedInitialReplies,
           },
         ];
       }
-      return prev;
+
+      // Mid-conversation language switch: preserve full chat history & context,
+      // and localize quick-reply chips so users never see mixed-language action pills.
+      return prev.map((msg) => {
+        if (msg.sender !== 'bot') return msg;
+        if (msg.systemKind === 'welcome' || msg.systemKind === 'reset') {
+          return {
+            ...msg,
+            quickReplies: localizedInitialReplies,
+          };
+        }
+        if (msg.replyIntent && msg.quickReplies && msg.quickReplies.length > 0) {
+          return {
+            ...msg,
+            quickReplies: getQuickRepliesForIntent(msg.replyIntent, locale, {
+              hasCardTarget: msg.replyHasCardTarget,
+            }),
+          };
+        }
+        return msg;
+      });
     });
   }, [locale, t]);
+
+  // Cleanup pending typing timer on unmount
+  useEffect(() => {
+    return () => {
+      if (pendingTimerRef.current !== null) {
+        window.clearTimeout(pendingTimerRef.current);
+      }
+    };
+  }, []);
 
   const streamRef = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -123,13 +175,20 @@ export const ChatBox: React.FC<ChatBoxProps> = ({
 
   // Reset / Clear Conversation
   const handleResetConversation = () => {
+    if (pendingTimerRef.current !== null) {
+      window.clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = null;
+    }
+    setIsTyping(false);
     clearContextStorage();
     const freshContext = createInitialContext();
+    contextRef.current = freshContext;
     setContext(freshContext);
     setMessages([
       {
         id: `bot-${++sequence.current}`,
         sender: 'bot',
+        systemKind: 'reset',
         text: t('chrome.resetMessage'),
         time: t('chrome.justNow'),
         quickReplies: initialQuickReplies,
@@ -141,11 +200,16 @@ export const ChatBox: React.FC<ChatBoxProps> = ({
     const trimmed = (textToSend ?? input).trim();
     if (!trimmed) return;
 
+    if (pendingTimerRef.current !== null) {
+      window.clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = null;
+    }
+
     const userMsg: ChatMessage = {
       id: `user-${++sequence.current}`,
       sender: 'user',
       text: trimmed,
-      time: t('chrome.justNow'),
+      time: tRef.current('chrome.justNow'),
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -153,15 +217,30 @@ export const ChatBox: React.FC<ChatBoxProps> = ({
     setIsTyping(true);
 
     // Subtle 350ms micro-delay for natural conversational typing feel
-    setTimeout(() => {
-      const { reply, nextContext } = processUserMessage(trimmed, context, cartSummary, locale);
+    pendingTimerRef.current = window.setTimeout(() => {
+      pendingTimerRef.current = null;
+      const activeLocale = localeRef.current;
+      const { reply, nextContext } = processUserMessage(
+        trimmed,
+        contextRef.current,
+        cartSummaryRef.current,
+        activeLocale
+      );
+      contextRef.current = nextContext;
       setContext(nextContext);
+
+      const hasCardTarget = Boolean(
+        (nextContext.recipient && nextContext.recipient !== 'general') ||
+          (nextContext.occasion && nextContext.occasion !== 'general')
+      );
 
       const botMsg: ChatMessage = {
         id: `bot-${++sequence.current}`,
         sender: 'bot',
         text: reply.text,
-        time: t('chrome.justNow'),
+        time: tRef.current('chrome.justNow'),
+        replyIntent: reply.intent,
+        replyHasCardTarget: hasCardTarget,
         products: reply.products,
         cardSuggestions: reply.cardSuggestions,
         quickReplies: reply.suggestedQuickReplies,
@@ -173,12 +252,37 @@ export const ChatBox: React.FC<ChatBoxProps> = ({
   };
 
   // Copy card message text
-  const handleCopyCard = (card: CardSuggestionItem) => {
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(card.text);
-      setCopiedCardId(card.id);
-      setTimeout(() => setCopiedCardId(null), 2000);
+  const handleCopyCard = async (card: CardSuggestionItem) => {
+    const copyFallback = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = card.text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        // Ignore clipboard fallback errors in restricted webviews
+      }
+    };
+
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(card.text);
+      } else {
+        copyFallback();
+      }
+    } catch {
+      copyFallback();
     }
+
+    setCopiedCardId(card.id);
+    window.setTimeout(() => {
+      setCopiedCardId((curr) => (curr === card.id ? null : curr));
+    }, 2000);
   };
 
   // Use card message in Gift Journey
@@ -188,6 +292,8 @@ export const ChatBox: React.FC<ChatBoxProps> = ({
         recipient: card.recipient,
         message: card.text,
         cardStyle: 'botanical',
+        ...(card.emotion ? { emotion: card.emotion } : {}),
+        ...(card.intention ? { intention: card.intention } : {}),
       });
       setIsOpen(false);
     } else {
