@@ -446,6 +446,11 @@ function runUnitTests() {
             totalCardsChecked++;
             assert(s.text.length > 0 && s.text.length <= 280, `Length violation (${s.text.length}) in ${locale}/${recipientCategory}/${occasionCategory}/${s.style}`);
             assert.equal(s.charCount, s.text.length);
+            assert.equal(
+              s.text.charAt(0),
+              s.text.charAt(0).toUpperCase(),
+              `Card must start with uppercase letter in ${locale}/${recipientCategory}/${occasionCategory}/${s.style}: ${s.text}`
+            );
             if (locale === 'en') {
               assertPureEnglish(s.text, `matrix ${recipientCategory}/${occasionCategory}/${s.style}`);
             } else {

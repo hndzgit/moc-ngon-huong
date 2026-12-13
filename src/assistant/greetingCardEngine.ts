@@ -589,6 +589,11 @@ export function getOccasionDisplayName(
     : VI_OCCASION_DISPLAY_NAMES[occasion];
 }
 
+function capitalizeFirst(str: string): string {
+  if (!str) return str;
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
 /**
  * Generate 3 curated styles of greeting card messages (warm, formal, short), strictly <= 280 chars.
  * Always honors both recipient and occasion in the active UI locale with zero cross-language leakage.
@@ -620,9 +625,9 @@ export function generateCardSuggestions(
   const emotion = input.emotion || templateSet.recommendedEmotion;
   const intention = templateSet.intentionId;
 
-  const warmText = templateSet.warm[variantIndex % templateSet.warm.length].slice(0, 280);
-  const formalText = templateSet.formal[variantIndex % templateSet.formal.length].slice(0, 280);
-  const shortText = templateSet.short[variantIndex % templateSet.short.length].slice(0, 280);
+  const warmText = capitalizeFirst(templateSet.warm[variantIndex % templateSet.warm.length]).slice(0, 280);
+  const formalText = capitalizeFirst(templateSet.formal[variantIndex % templateSet.formal.length]).slice(0, 280);
+  const shortText = capitalizeFirst(templateSet.short[variantIndex % templateSet.short.length]).slice(0, 280);
 
   const suffix = `${category}-${occasion || 'general'}-${variantIndex}`;
 
